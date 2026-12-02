@@ -1,7 +1,7 @@
 ---
 name: github-pr-comment-reviewer
 description: "GitHub pull request review and resolution skill. Systematically reviews PR comments, analyzes code, applies fixes, commits changes, and replies to review threads. Use when reviewing PR comments, resolving PR feedback, addressing code review suggestions, or when user provides PR URLs. Prefer this skill when doing any review of PR comments."
-allowed-tools: Read, Grep, Glob, Bash
+allowed-tools: Read Grep Glob Bash
 ---
 
 # GitHub PR Review
@@ -30,6 +30,10 @@ Activate this skill when:
 - `jq` must be installed for JSON processing
 - Current directory must be a git repository
 - User must have write access to the repository
+
+## Script Paths
+
+Script paths in this skill (`scripts/...`) are relative to the directory containing this SKILL.md, not the current working directory. Prefix them with that directory when running them.
 
 ## Workflow Selection
 
@@ -62,7 +66,7 @@ Extract the owner, repository, and PR number from the user's input.
 Execute the classification script to get thread data (bodies, paths, lines, authors — but no diffHunks):
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/list-threads-for-classification.sh "https://github.com/{owner}/{repo}/pull/{pr_number}"
+bash scripts/list-threads-for-classification.sh "https://github.com/{owner}/{repo}/pull/{pr_number}"
 ```
 
 This returns a JSON array of thread objects with full comment bodies and metadata — enough to classify each thread without fetching diffHunks.
@@ -156,7 +160,7 @@ Process threads **one at a time**, in order. For each thread, follow 5.1 → 5.5
 Fetch the complete thread data including diffHunks:
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/get-comment-thread.sh "THREAD_ID"
+bash scripts/get-comment-thread.sh "THREAD_ID"
 ```
 
 #### 5.2 🛑 CHECKPOINT: Pause If This Is a Needs-Confirmation Thread
@@ -248,7 +252,7 @@ A single push triggers a single CI run for all the review fixes — the reason r
 For each thread in the tracker, post its reply using the recorded commit hash (or dismissal reasoning):
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/reply-to-comment.sh "THREAD_ID" "YOUR_REPLY_MESSAGE"
+bash scripts/reply-to-comment.sh "THREAD_ID" "YOUR_REPLY_MESSAGE"
 ```
 
 **If fixed, use this reply format:**
@@ -321,7 +325,7 @@ Supported URL formats:
 Execute the get-single-comment script:
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/get-single-comment.sh "https://github.com/{owner}/{repo}/pull/{pr_number}#discussion_r{comment_id}"
+bash scripts/get-single-comment.sh "https://github.com/{owner}/{repo}/pull/{pr_number}#discussion_r{comment_id}"
 ```
 
 This returns the complete comment thread data for the specific comment.
@@ -368,7 +372,7 @@ Based on the comment analysis:
 Execute the reply-to-comment script using the thread ID from the comment data:
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/reply-to-comment.sh "THREAD_ID_FROM_GET_SINGLE_COMMENT_RESPONSE" "YOUR_REPLY_MESSAGE"
+bash scripts/reply-to-comment.sh "THREAD_ID_FROM_GET_SINGLE_COMMENT_RESPONSE" "YOUR_REPLY_MESSAGE"
 ```
 
 **ALWAYS** include the commit hash of the fix if a fix was made.
@@ -476,9 +480,9 @@ Reply guidelines:
 ## Troubleshooting
 
 ### Scripts Not Found
-If scripts cannot be found, ensure you're using the `${CLAUDE_SKILL_DIR}` variable:
+If scripts cannot be found, make sure the path is prefixed with this skill's directory (the directory containing this SKILL.md), not the current working directory:
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/SCRIPT_NAME.sh
+bash <skill-directory>/scripts/SCRIPT_NAME.sh
 ```
 
 ### GitHub Authentication
@@ -501,7 +505,7 @@ If no threads are returned, all comments may already be resolved. Verify on GitH
 
 ## Script Reference
 
-All scripts are located in `${CLAUDE_SKILL_DIR}/scripts/`:
+All scripts are located in `scripts/` under this skill's directory:
 
 - **list-threads-for-classification.sh**: Get all unresolved threads with full comment bodies for classification (no diffHunks)
 - **list-comment-ids.sh**: Get all unresolved PR comment thread IDs (lightweight, IDs and previews only)
